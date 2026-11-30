@@ -4,9 +4,18 @@ import { getStatus } from '../../utils/status.js';
 
 const DEFAULT_CENTER = [6.2442, -75.5812];
 
-function popupHtml(vehicle) {
+// Se construye con nodos DOM (no HTML en texto) porque vehicle_id viene de una fuente externa.
+function popupContent(vehicle) {
   const { label, color } = getStatus(vehicle.status);
-  return `<strong>${vehicle.id}</strong><br/><span style="color:${color};font-weight:600">${label}</span>`;
+  const root = document.createElement('div');
+  const id = document.createElement('strong');
+  id.textContent = vehicle.vehicle_id;
+  const status = document.createElement('span');
+  status.textContent = label;
+  status.style.color = color;
+  status.style.fontWeight = '600';
+  root.append(id, document.createElement('br'), status);
+  return root;
 }
 
 export default function VehicleMap({ vehicles }) {
@@ -39,19 +48,20 @@ export default function VehicleMap({ vehicles }) {
     const ids = new Set();
 
     for (const v of vehicles) {
-      if (typeof v.lat !== 'number' || typeof v.lng !== 'number') continue;
-      ids.add(v.id);
+      if (typeof v.last_lat !== 'number' || typeof v.last_lng !== 'number') continue;
+      ids.add(v.vehicle_id);
+      const position = [v.last_lat, v.last_lng];
       const { color } = getStatus(v.status);
       const style = { radius: 10, color: '#000', weight: 2, fillColor: color, fillOpacity: 0.9 };
 
-      const existing = markers.get(v.id);
+      const existing = markers.get(v.vehicle_id);
       if (existing) {
-        existing.setLatLng([v.lat, v.lng]);
+        existing.setLatLng(position);
         existing.setStyle(style);
-        existing.setPopupContent(popupHtml(v));
+        existing.setPopupContent(popupContent(v));
       } else {
-        const marker = L.circleMarker([v.lat, v.lng], style).bindPopup(popupHtml(v)).addTo(map);
-        markers.set(v.id, marker);
+        const marker = L.circleMarker(position, style).bindPopup(popupContent(v)).addTo(map);
+        markers.set(v.vehicle_id, marker);
       }
     }
 

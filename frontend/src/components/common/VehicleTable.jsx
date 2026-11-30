@@ -17,14 +17,14 @@ export default function VehicleTable({ vehicles, now }) {
       </thead>
       <tbody>
         {vehicles.map((v) => (
-          <tr key={v.id}>
-            <td className="table__id">{v.id}</td>
+          <tr key={v.vehicle_id}>
+            <td className="table__id">{v.vehicle_id}</td>
             <td>
               <StatusBadge status={v.status} />
             </td>
             <td>
-              <div>{formatDateTime(v.lastTransmission)}</div>
-              <small className="muted">{timeAgo(v.lastTransmission, now)}</small>
+              <div>{formatDateTime(v.last_seen)}</div>
+              <small className="muted">{timeAgo(v.last_seen, now)}</small>
             </td>
           </tr>
         ))}
