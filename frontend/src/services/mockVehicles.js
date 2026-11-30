@@ -1,10 +1,9 @@
 const vehicles = [
-  { vehicle_id: 'VH-001', status: 'En movimiento', last_lat: 6.2442, last_lng: -75.5812 },
-  { vehicle_id: 'VH-002', status: 'En movimiento', last_lat: 6.2518, last_lng: -75.5636 },
-  { vehicle_id: 'VH-003', status: 'Detenido', last_lat: 6.2308, last_lng: -75.5906 },
-  { vehicle_id: 'VH-004', status: 'Sin señal', last_lat: 6.2675, last_lng: -75.5689 },
-  { vehicle_id: 'VH-005', status: 'En movimiento', last_lat: 6.2101, last_lng: -75.5711 },
-  { vehicle_id: 'VH-006', status: 'Detenido', last_lat: 6.2589, last_lng: -75.6012 },
+  { vehicle_id: 'VH-001', status: 'En movimiento', last_lat: 4.711, last_lng: -74.0721 },
+  { vehicle_id: 'VH-002', status: 'En movimiento', last_lat: 4.6533, last_lng: -74.0836 },
+  { vehicle_id: 'VH-003', status: 'Detenido', last_lat: 4.6486, last_lng: -74.1007 },
+  { vehicle_id: 'VH-004', status: 'Sin señal', last_lat: 4.7302, last_lng: -74.0262 },
+  { vehicle_id: 'VH-005', status: 'En movimiento', last_lat: 4.6975, last_lng: -74.1405 },
 ].map((v) => ({ ...v, last_seen: new Date().toISOString() }));
 
 // Simula movimiento: los vehículos activos se desplazan y transmiten en cada consulta.

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { getStatus } from '../../utils/status.js';
 
-const DEFAULT_CENTER = [6.2442, -75.5812];
+const DEFAULT_CENTER = [4.6766, -74.0721];
 
 // Se construye con nodos DOM (no HTML en texto) porque vehicle_id viene de una fuente externa.
 function popupContent(vehicle) {

@@ -1,0 +1,28 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "3000:3000"
+    volumes:
+      - telemetry-data:/app/data
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # El navegador corre en tu máquina, por eso apunta al puerto publicado del backend.
+        VITE_API_URL: http://localhost:3000
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+  simulator:
+    build: ./simulator
+    environment:
+      API_URL: http://backend:3000
+    depends_on:
+      - backend
+
+volumes:
+  telemetry-data:

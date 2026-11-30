@@ -8,8 +8,7 @@ export async function fetchVehicles(signal) {
   try {
     const res = await fetch(`${API_URL}/vehicles`, { signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    return { vehicles: Array.isArray(data) ? data : data.vehicles ?? [], source: 'api' };
+    return { vehicles: await res.json(), source: 'api' };
   } catch (err) {
     if (err.name === 'AbortError') throw err;
     return { vehicles: getMockVehicles(), source: 'mock' };
