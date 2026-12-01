@@ -9,7 +9,7 @@ import { timeAgo } from '../utils/time.js';
 const POLL_INTERVAL_MS = 5000;
 
 export default function Dashboard() {
-  const { vehicles, source, lastUpdate, loading } = useVehicles(POLL_INTERVAL_MS);
+  const { vehicles, source, transport, lastUpdate, loading } = useVehicles(POLL_INTERVAL_MS);
   const now = useNow(1000);
 
   const counts = Object.keys(STATUS).map((key) => ({
@@ -23,6 +23,9 @@ export default function Dashboard() {
         <div className="toolbar__update">
           <span className="pulse" />
           {lastUpdate ? `Última actualización: ${timeAgo(lastUpdate, now)}` : 'Cargando...'}
+          <span className="transport">
+            {transport === 'sse' ? 'Tiempo real (SSE)' : `Polling cada ${POLL_INTERVAL_MS / 1000} s`}
+          </span>
         </div>
         {source === 'mock' && (
           <div className="toolbar__mock">API no disponible · mostrando datos de prueba</div>

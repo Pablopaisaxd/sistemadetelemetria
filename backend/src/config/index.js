@@ -10,4 +10,7 @@ export const config = {
     movingWindowMs: 60 * 1000,
     offlineAfterMs: 2 * 60 * 1000,
   },
+  stream: {
+    refreshMs: 5000,
+  },
 };

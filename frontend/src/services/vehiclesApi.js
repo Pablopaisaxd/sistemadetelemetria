@@ -14,3 +14,10 @@ export async function fetchVehicles(signal) {
     return { vehicles: getMockVehicles(), source: 'mock' };
   }
 }
+
+export function openVehicleStream({ onVehicles, onError }) {
+  const stream = new EventSource(`${API_URL}/vehicles/stream`);
+  stream.onmessage = (event) => onVehicles(JSON.parse(event.data));
+  stream.onerror = onError;
+  return stream;
+}

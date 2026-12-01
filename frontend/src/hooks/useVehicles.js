@@ -1,40 +1,65 @@
 import { useEffect, useState } from 'react';
-import { fetchVehicles } from '../services/vehiclesApi.js';
+import { fetchVehicles, openVehicleStream } from '../services/vehiclesApi.js';
 
-export default function useVehicles(intervalMs = 5000) {
+// Usa SSE para recibir los cambios al instante. Si el stream falla, pasa a polling
+// cada `pollIntervalMs`, y vuelve a SSE cuando la API se recupera.
+export default function useVehicles(pollIntervalMs = 5000) {
+  const [transport, setTransport] = useState('sse');
   const [vehicles, setVehicles] = useState([]);
   const [source, setSource] = useState(null);
   const [lastUpdate, setLastUpdate] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let controller = new AbortController();
+  function applyUpdate(nextVehicles, nextSource) {
+    setVehicles(nextVehicles);
+    setSource(nextSource);
+    setLastUpdate(Date.now());
+    setLoading(false);
+  }
 
-    async function load() {
+  useEffect(() => {
+    if (transport !== 'sse') return undefined;
+
+    const stream = openVehicleStream({
+      onVehicles: (data) => applyUpdate(data, 'api'),
+      onError: () => {
+        stream.close();
+        setTransport('polling');
+      },
+    });
+
+    return () => stream.close();
+  }, [transport]);
+
+  useEffect(() => {
+    if (transport !== 'polling') return undefined;
+
+    let controller = new AbortController();
+    let apiWasDown = false;
+
+    async function poll() {
       try {
         const result = await fetchVehicles(controller.signal);
-        setVehicles(result.vehicles);
-        setSource(result.source);
-        setLastUpdate(Date.now());
+        applyUpdate(result.vehicles, result.source);
+        if (result.source === 'mock') apiWasDown = true;
+        else if (apiWasDown) setTransport('sse');
       } catch (err) {
         if (err.name !== 'AbortError') console.error(err);
-      } finally {
-        setLoading(false);
       }
     }
 
-    load();
+    poll();
     const id = setInterval(() => {
       controller.abort();
       controller = new AbortController();
-      load();
-    }, intervalMs);
+      poll();
+    }, pollIntervalMs);
 
     return () => {
       clearInterval(id);
       controller.abort();
     };
-  }, [intervalMs]);
+  }, [transport, pollIntervalMs]);
 
-  return { vehicles, source, lastUpdate, loading };
+  return { vehicles, source, transport, lastUpdate, loading };
 }

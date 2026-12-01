@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import { config } from '../config/index.js';
 
 export const VEHICLE_STATUS = {
@@ -45,9 +46,12 @@ export function createVehicleService(model) {
     return model.insertPoint({ ...point, received_at: Date.now() });
   });
 
+  const events = new EventEmitter();
+
   return {
     recordPoint(point) {
       const id = recordPoint(point);
+      events.emit('change');
       return {
         id: Number(id),
         vehicle_id: point.vehicle_id,
@@ -67,7 +71,14 @@ export function createVehicleService(model) {
     },
 
     deleteVehicle(id) {
-      return model.deleteById(id);
+      const deleted = model.deleteById(id);
+      if (deleted) events.emit('change');
+      return deleted;
+    },
+
+    onChange(listener) {
+      events.on('change', listener);
+      return () => events.off('change', listener);
     },
   };
 }

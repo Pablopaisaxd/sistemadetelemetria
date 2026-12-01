@@ -48,7 +48,8 @@ cd simulator && npm start
 ## Arquitectura
 
 ```
-simulador  ──POST /gps──▶  backend (Express + SQLite)  ◀──GET /vehicles cada 5 s──  frontend (React + Leaflet)
+simulador  ──POST /gps──▶  backend (Express + SQLite)  ──SSE /vehicles/stream──▶  frontend (React + Leaflet)
+                                                        ◀──GET /vehicles cada 5 s──   (respaldo si SSE falla)
 ```
 
 Elegí Node.js para todo porque es el lenguaje con el que me siento más cómodo. Así el backend, el simulador y el frontend comparten el mismo lenguaje, y me pude concentrar en la lógica en vez de estar cambiando de herramienta.
@@ -78,7 +79,7 @@ backend/
 └── tests/               # unitarias e integración
 frontend/src/
 ├── components/          # StatusBadge, VehicleTable, VehicleMap, Header
-├── hooks/               # useVehicles (polling), useNow (reloj)
+├── hooks/               # useVehicles (SSE con respaldo de polling), useNow (reloj)
 ├── pages/               # Dashboard
 ├── services/            # llamadas a la API y datos de respaldo
 ├── styles/
@@ -99,6 +100,7 @@ simulator/src/
 | --- | --- | --- |
 | `POST` | `/gps` | `201` coordenada almacenada · `400` datos inválidos |
 | `GET` | `/vehicles` | `200` lista (puede ser `[]`) |
+| `GET` | `/vehicles/stream` | `200` stream SSE con la lista de vehículos (ver [Actualización en tiempo real](#actualización-en-tiempo-real-sse)) |
 | `GET` | `/vehicles/:id` | `200` vehículo · `404` vehículo no encontrado |
 | `DELETE` | `/vehicles/:id` | `204` eliminado · `404` vehículo no encontrado |
 
@@ -192,14 +194,40 @@ Por último, tendría en cuenta dos detalles más:
 - **Listado:** una tabla con el ID, el estado y la hora de la última transmisión, mostrada como fecha exacta y como "hace X segundos".
 - **Indicador de estado:** cada estado tiene color, ícono y texto. Verde `●` para En movimiento, amarillo `■` para Detenido y rojo `✕` para Sin señal. Puse ícono además del color para que se distinga aunque alguien no diferencie bien los colores.
 - **Mapa:** usa Leaflet con mapas de OpenStreetMap, sin API key. Cada vehículo es un marcador del color de su estado, y al hacer clic muestra el ID y el estado.
-- **Actualización automática:** consulta `GET /vehicles` cada 5 segundos y muestra "Última actualización: hace N segundos".
+- **Actualización automática:** el panel se actualiza solo por SSE. Si el stream falla, consulta `GET /vehicles` cada 5 segundos. En los dos casos muestra "Última actualización: hace N segundos" y una etiqueta que dice si está en "Tiempo real (SSE)" o en "Polling cada 5 s".
+
+### Actualización en tiempo real (SSE)
+
+Para el bonus cambié el polling por **Server-Sent Events**, pero dejé el polling como respaldo.
+
+**Cómo funciona:**
+
+- El frontend abre una conexión a `GET /vehicles/stream` con `EventSource`, que ya viene en el navegador.
+- El backend manda la lista completa de vehículos en tres momentos: al conectarse, cada vez que llega un `POST /gps` válido o se elimina un vehículo, y cada 5 segundos aunque no haya cambios. Este último envío existe porque un vehículo puede pasar a "Sin señal" justamente porque no llegan datos, y sin él el panel no se enteraría.
+- Si la conexión falla, el panel pasa a polling cada 5 segundos. Cuando la API vuelve a responder, se reconecta solo a SSE.
+
+**Por qué SSE y no WebSockets:**
+
+- **La comunicación es en un solo sentido.** El panel solo recibe datos y nunca le manda nada al servidor por ese canal (los GPS llegan por `POST /gps`). SSE está hecho justo para eso. WebSockets sirve cuando las dos partes tienen que hablarse todo el tiempo, como en un chat o un juego, y aquí sería usar una herramienta más grande de lo necesario.
+- **Es HTTP normal.** Un endpoint SSE es una respuesta HTTP que no se cierra. Usa la misma ruta, el mismo CORS y el mismo Express que el resto de la API. WebSockets necesita cambiar de protocolo y, en Node, normalmente una librería extra como `ws` o `socket.io`.
+- **El navegador se reconecta solo.** `EventSource` reintenta la conexión automáticamente (el backend le indica esperar 3 segundos con `retry: 3000`). Con WebSockets esa lógica la tendría que escribir yo.
+- **Menos código que mantener.** Del lado del servidor son unas 50 líneas sin dependencias, y del lado del cliente, unas 5.
+
+SSE también tiene limitaciones, y las tuve en cuenta:
+
+- Solo manda texto, y por eso envío JSON.
+- El navegador limita a unas 6 las conexiones abiertas por dominio con HTTP/1.1, así que tener muchas pestañas del panel abiertas podría ser un problema.
+
+Para este panel ninguna de las dos importa. Si el día de mañana el panel tuviera que mandarle órdenes a los vehículos en tiempo real, ahí sí pasaría a WebSockets.
+
+**Por qué mandar la lista completa y no solo el vehículo que cambió:** con 5 vehículos la lista pesa menos de 1 KB, y así el frontend no tiene que ir armando el estado a partir de cambios sueltos, que es donde suelen aparecer bugs. Con miles de vehículos sí convendría mandar solo los cambios.
 
 Decisiones del frontend:
 
 - **Datos en tiempo real, con datos de prueba como respaldo.** El mapa y la tabla usan los datos reales de la API. Si la API no responde, el panel muestra datos de prueba con un aviso amarillo ("API no disponible · mostrando datos de prueba"), en vez de quedarse vacío o romperse. Lo hice así para poder trabajar el frontend antes de tener el backend listo, y lo dejé porque deja claro cuándo hay un problema de conexión.
 - **Leaflet directo, sin `react-leaflet`.** Es una dependencia menos. Además, los marcadores se mueven en vez de recrearse en cada consulta, así un popup abierto no se cierra cada 5 segundos.
 - **Popup armado con nodos DOM.** El contenido se arma con `textContent` y no metiendo el texto directo en HTML, porque el `vehicle_id` viene de afuera y podría traer código.
-- **Peticiones que no se cruzan.** Si una consulta tarda más de 5 segundos, la cancelo antes de lanzar la siguiente, para que una respuesta vieja no pise a una nueva.
+- **Peticiones que no se cruzan.** En modo polling, si una consulta tarda más de 5 segundos, la cancelo antes de lanzar la siguiente, para que una respuesta vieja no pise a una nueva.
 - **Sin librerías de UI:** solo React y CSS.
 
 ---
@@ -230,10 +258,10 @@ Es un script independiente (`simulator/`) que no tiene dependencias, porque usa 
 
 ## Pruebas
 
-El backend tiene 21 pruebas con el runner que ya trae Node (`node:test`), sin librerías extra:
+El backend tiene 23 pruebas con el runner que ya trae Node (`node:test`), sin librerías extra:
 
 - **Unitarias:** cubren el validador y el cálculo de estados, incluyendo los casos límite de 60 y 120 segundos.
-- **De integración:** levantan la API con una base de datos SQLite en memoria y prueban cada escenario HTTP del enunciado.
+- **De integración:** levantan la API con una base de datos SQLite en memoria y prueban cada escenario HTTP del enunciado. También prueban el stream SSE: que mande la lista al conectarse, que avise cuando llega o se elimina un vehículo y que un payload inválido no dispare ningún evento.
 
 ```bash
 cd backend
@@ -256,6 +284,7 @@ Usé **Cursor** con su agente (modelo Claude) dentro del editor. Lo usé tanto p
 - Escribir el validador de `POST /gps` y las pruebas unitarias y de integración.
 - Escribir el simulador: el movimiento aleatorio y los tipos de payload inválido.
 - Escribir los Dockerfile y el `docker-compose.yml`.
+- Implementar el endpoint SSE y el cambio automático entre SSE y polling en el frontend.
 - Hacer un primer borrador de este README, que después ajusté.
 
 Las decisiones las tomé yo: el stack, usar SQLite, la paleta de colores, que todo se pudiera correr con máximo 3 comandos, usar Docker y cómo resolver los casos de estado que el enunciado deja abiertos. Antes de dar algo por bueno lo revisaba contra el documento de la prueba.

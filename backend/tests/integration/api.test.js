@@ -15,6 +15,7 @@ before(async () => {
 });
 
 after(() => {
+  server.closeAllConnections();
   server.close();
   db.close();
 });
@@ -124,4 +125,68 @@ test('DELETE /vehicles/:id elimina el vehículo y su historial', async () => {
 
   const again = await request('DELETE', '/vehicles/VH-001');
   assert.equal(again.status, 404);
+});
+
+// Lee un stream SSE y devuelve, uno por uno, los datos de cada evento `data:`.
+function sseReader(body) {
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+
+  return async function nextData() {
+    for (;;) {
+      const end = buffer.indexOf('\n\n');
+      if (end !== -1) {
+        const block = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        const data = block.split('\n').find((line) => line.startsWith('data: '));
+        if (data) return JSON.parse(data.slice('data: '.length));
+        continue;
+      }
+      const { value, done } = await reader.read();
+      if (done) throw new Error('El stream terminó antes de recibir un evento');
+      buffer += value;
+    }
+  };
+}
+
+test('GET /vehicles/stream envía la lista al conectarse y cada vez que cambia', async () => {
+  const controller = new AbortController();
+  const res = await fetch(`${baseUrl}/vehicles/stream`, { signal: controller.signal });
+
+  try {
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type'), /text\/event-stream/);
+    const nextData = sseReader(res.body);
+
+    assert.deepEqual(await nextData(), []);
+
+    await postGps({ vehicle_id: 'VH-001', lat: 4.711, lng: -74.07, timestamp: isoSecondsAgo(1) });
+    const afterPost = await nextData();
+    assert.equal(afterPost.length, 1);
+    assert.equal(afterPost[0].vehicle_id, 'VH-001');
+    assert.equal(afterPost[0].status, 'En movimiento');
+
+    await request('DELETE', '/vehicles/VH-001');
+    assert.deepEqual(await nextData(), []);
+  } finally {
+    controller.abort();
+  }
+});
+
+test('un payload inválido no dispara eventos en el stream', async () => {
+  const controller = new AbortController();
+  const res = await fetch(`${baseUrl}/vehicles/stream`, { signal: controller.signal });
+
+  try {
+    const nextData = sseReader(res.body);
+    await nextData();
+
+    await postGps({ vehicle_id: 'VH-001', lat: 95, lng: -74, timestamp: isoSecondsAgo(1) });
+    await postGps({ vehicle_id: 'VH-002', lat: 4.6, lng: -74.1, timestamp: isoSecondsAgo(1) });
+
+    const next = await nextData();
+    assert.deepEqual(next.map((v) => v.vehicle_id), ['VH-002']);
+  } finally {
+    controller.abort();
+  }
 });
