@@ -15,6 +15,8 @@ function shutdown() {
     db.close();
     process.exit(0);
   });
+  // Las conexiones SSE nunca terminan solas; sin esto server.close() esperaría para siempre.
+  server.closeAllConnections();
 }
 
 process.on('SIGINT', shutdown);

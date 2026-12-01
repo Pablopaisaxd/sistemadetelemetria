@@ -4,7 +4,7 @@ import { invalidPayload, moveVehicle, nextDelayMs, validPayload } from './payloa
 const stats = { valid: 0, invalid: 0, rejected: 0, unexpected: 0, networkErrors: 0 };
 const timers = new Set();
 
-const time = () => new Date().toLocaleTimeString();
+const time = () => new Date().toLocaleTimeString('es-CO');
 
 async function postGps(payload) {
   const res = await fetch(`${config.apiUrl}/gps`, {

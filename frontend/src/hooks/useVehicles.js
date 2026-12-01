@@ -61,5 +61,5 @@ export default function useVehicles(pollIntervalMs = 5000) {
     };
   }, [transport, pollIntervalMs]);
 
-  return { vehicles, source, transport, lastUpdate, loading };
+  return { vehicles, source, lastUpdate, loading };
 }

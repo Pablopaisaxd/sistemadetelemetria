@@ -65,14 +65,6 @@ h2 {
   font-weight: 600;
 }
 
-.transport {
-  padding: 0.15rem 0.5rem;
-  border: 2px solid var(--black);
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
 .toolbar__mock {
   padding: 0.35rem 0.75rem;
   background: var(--yellow);

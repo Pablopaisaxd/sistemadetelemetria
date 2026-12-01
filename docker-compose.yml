@@ -21,6 +21,7 @@ services:
     build: ./simulator
     environment:
       API_URL: http://backend:3000
+      TZ: America/Bogota
     depends_on:
       - backend
 

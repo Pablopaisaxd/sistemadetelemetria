@@ -194,7 +194,7 @@ Por último, tendría en cuenta dos detalles más:
 - **Listado:** una tabla con el ID, el estado y la hora de la última transmisión, mostrada como fecha exacta y como "hace X segundos".
 - **Indicador de estado:** cada estado tiene color, ícono y texto. Verde `●` para En movimiento, amarillo `■` para Detenido y rojo `✕` para Sin señal. Puse ícono además del color para que se distinga aunque alguien no diferencie bien los colores.
 - **Mapa:** usa Leaflet con mapas de OpenStreetMap, sin API key. Cada vehículo es un marcador del color de su estado, y al hacer clic muestra el ID y el estado.
-- **Actualización automática:** el panel se actualiza solo por SSE. Si el stream falla, consulta `GET /vehicles` cada 5 segundos. En los dos casos muestra "Última actualización: hace N segundos" y una etiqueta que dice si está en "Tiempo real (SSE)" o en "Polling cada 5 s".
+- **Actualización automática:** el panel se actualiza solo por SSE. Si el stream falla, consulta `GET /vehicles` cada 5 segundos. En los dos casos muestra "Última actualización: hace N segundos".
 
 ### Actualización en tiempo real (SSE)
 
