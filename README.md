@@ -9,6 +9,7 @@ El proyecto tiene tres partes:
 - **Simulador:** script en Node.js que hace de flota y le envía coordenadas a la API, incluyendo algunos datos inválidos a propósito.
 
 **Video de sustentación:** https://youtu.be/Q28hlkXcDqk
+
 **Drive:** https://drive.google.com/file/d/1JYkpJ31MKULBoxwUgJxj6eqYRH_LsaO4/view?usp=sharing
 ---
 
