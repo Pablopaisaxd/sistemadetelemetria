@@ -8,7 +8,7 @@ El proyecto tiene tres partes:
 - **Frontend:** SPA en React con Leaflet para el mapa.
 - **Simulador:** script en Node.js que hace de flota y le envía coordenadas a la API, incluyendo algunos datos inválidos a propósito.
 
-**Video de sustentación:** _pendiente — enlace de YouTube (no listado)_
+**Video de sustentación:** https://youtu.be/yct_8HeYDFg
 
 ---
 
